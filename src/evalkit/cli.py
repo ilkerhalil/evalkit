@@ -1,0 +1,178 @@
+"""CLI: hash · run · check.
+
+CI'da iki komut yeter: `run` sonucu üretir, `check` baseline'a göre kapıyı açar
+ya da kapatır. İkisi de aynı `compare` fonksiyonunu kullanır.
+"""
+
+from __future__ import annotations
+
+import argparse
+import importlib
+import json
+import os
+import sys
+from pathlib import Path
+from typing import Any
+
+from agent_registry.signers import HmacSigner
+
+from .dataset import load_dataset
+from .harness import Harness
+from .regression import compare, summary
+from .result import build_result, load_cases, write_cases
+
+
+def _load_target(spec: str) -> Any:
+    module_name, _, attribute = spec.partition(":")
+    if not module_name or not attribute:
+        raise SystemExit("--target must look like 'module:function'")
+    module = importlib.import_module(module_name)
+    target = module
+    for part in attribute.split("."):
+        target = getattr(target, part)
+    return target
+
+
+def cmd_hash(args: argparse.Namespace) -> int:
+    dataset = load_dataset(args.dataset, name=args.name)
+    print(f"{dataset.hash}  {len(dataset)} cases  {dataset.name}")
+    for name, cases in dataset.suites().items():
+        print(f"  · {name}: {len(cases)} cases")
+    return 0
+
+
+def cmd_run(args: argparse.Namespace) -> int:
+    dataset = load_dataset(args.dataset, name=args.name)
+    target = _load_target(args.target)
+
+    signer = None
+    if args.sign_key_env:
+        key = os.environ.get(args.sign_key_env)
+        if not key:
+            raise SystemExit(f"environment variable {args.sign_key_env} is not set")
+        signer = HmacSigner(key)
+
+    harness = Harness(args.harness_version, timeout_s=args.timeout)
+    record = harness.run(dataset, target, suite=args.suite or dataset.name)
+    try:
+        payload = build_result(record, threshold=args.threshold, signer=signer)
+    except Exception as exc:  # noqa: BLE001
+        print(f"[FAIL] {exc}", file=sys.stderr)
+        return 1
+
+    out = Path(args.out)
+    out.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    print(
+        f"{payload['suite']}: {record.passed}/{record.total} cases "
+        f"({payload['success_rate']:.4f}) · dataset {payload['dataset_hash'][:19]}… "
+        f"· harness {payload['harness_version']}"
+    )
+
+    cases_path = Path(args.cases_out) if args.cases_out else out.with_suffix(".cases.jsonl")
+    _, cases_hash = write_cases(record, cases_path)
+    print(f"  · per-case evidence: {cases_path} ({cases_hash[:19]}…)")
+
+    failures = [case for case in record.cases if not case.passed]
+    for case in failures[:10]:
+        print(f"  ✗ {case.case_id}: {case.error or case.output}")
+    if len(failures) > 10:
+        print(f"  … {len(failures) - 10} more failures in {cases_path}")
+
+    if args.baseline:
+        baseline = json.loads(Path(args.baseline).read_text(encoding="utf-8"))
+        baseline_cases = (
+            load_cases(args.baseline_cases)
+            if args.baseline_cases
+            else load_cases(Path(args.baseline).with_suffix(".cases.jsonl"))
+            if Path(args.baseline).with_suffix(".cases.jsonl").exists()
+            else None
+        )
+        report = compare(
+            baseline,
+            payload,
+            max_drop=args.max_drop,
+            baseline_cases=baseline_cases,
+            current_cases=load_cases(cases_path) if baseline_cases is not None else None,
+            allow_dataset_change=args.allow_dataset_change,
+        )
+        print(summary(report))
+        if not report.passed:
+            return 1
+    return 0
+
+
+def cmd_check(args: argparse.Namespace) -> int:
+    current = json.loads(Path(args.result).read_text(encoding="utf-8"))
+    baseline = json.loads(Path(args.baseline).read_text(encoding="utf-8"))
+    baseline_cases = (
+        load_cases(args.baseline_cases)
+        if args.baseline_cases
+        else load_cases(Path(args.baseline).with_suffix(".cases.jsonl"))
+        if Path(args.baseline).with_suffix(".cases.jsonl").exists()
+        else None
+    )
+    current_cases = (
+        load_cases(args.result_cases)
+        if args.result_cases
+        else load_cases(Path(args.result).with_suffix(".cases.jsonl"))
+        if Path(args.result).with_suffix(".cases.jsonl").exists()
+        else None
+    )
+    report = compare(
+        baseline,
+        current,
+        max_drop=args.max_drop,
+        baseline_cases=baseline_cases,
+        current_cases=current_cases,
+        allow_dataset_change=args.allow_dataset_change,
+    )
+    print(summary(report))
+    return 0 if report.passed else 1
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="evalkit", description="Produce eval evidence a registry can verify."
+    )
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    hash_cmd = sub.add_parser("hash", help="print the canonical dataset hash")
+    hash_cmd.add_argument("--dataset", required=True)
+    hash_cmd.add_argument("--name")
+    hash_cmd.set_defaults(func=cmd_hash)
+
+    run = sub.add_parser("run", help="run the dataset and write a registry-ready result")
+    run.add_argument("--dataset", required=True)
+    run.add_argument("--target", required=True, help="module:function")
+    run.add_argument("--suite", help="suite name reported to the registry")
+    run.add_argument("--name", help="dataset name (defaults to the file stem)")
+    run.add_argument("--harness-version", required=True)
+    run.add_argument("--threshold", type=float, default=0.9)
+    run.add_argument("--timeout", type=float, default=30.0)
+    run.add_argument("--out", required=True)
+    run.add_argument("--cases-out")
+    run.add_argument("--sign-key-env", help="env var holding the HMAC key for the attestation")
+    run.add_argument("--baseline")
+    run.add_argument("--baseline-cases")
+    run.add_argument("--max-drop", type=float, default=0.02)
+    run.add_argument("--allow-dataset-change", action="store_true")
+    run.set_defaults(func=cmd_run)
+
+    check = sub.add_parser("check", help="compare a result with a baseline")
+    check.add_argument("--result", required=True)
+    check.add_argument("--baseline", required=True)
+    check.add_argument("--result-cases")
+    check.add_argument("--baseline-cases")
+    check.add_argument("--max-drop", type=float, default=0.02)
+    check.add_argument("--allow-dataset-change", action="store_true")
+    check.set_defaults(func=cmd_check)
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
+    return int(args.func(args))
+
+
+if __name__ == "__main__":  # pragma: no cover
+    raise SystemExit(main())

@@ -1,0 +1,117 @@
+# evalkit
+
+**Evidence, not a number.**
+
+The [agent registry](https://github.com/ilkerhalil/agent-registry) requires every eval result to carry
+`total_cases`, `dataset_hash`, `harness_version` and timezone-aware timestamps, and it verifies the
+signature on promotion. It does **not** run evaluations — so those fields are whatever the team's
+script happened to write.
+
+evalkit produces them:
+
+```
+dataset.jsonl ──► canonical hash ──► harness run ──► per-case evidence
+                                              │
+                                              └─► signed result ──► registry :validate
+```
+
+- **The dataset hash is canonical.** Cases are sorted by id and hashed as canonical JSON, so ordering
+  and whitespace do not change the digest — but one changed case does.
+- **The harness version is required.** Two runs with different harnesses are not comparable, and the
+  regression gate says so instead of comparing them.
+- **A crashing case is a failed case.** Nothing is silently skipped, so `success_rate` is always over
+  cases that actually ran.
+- **The result is validated by the registry's own validator** (`agent_registry.eval_result`) and signed
+  with its own attestation helper before it is written. evalkit does not invent a schema.
+
+## Regression gate: three questions, not one average
+
+```bash
+evalkit run   --dataset cases.jsonl --target app.triage:run \
+              --harness-version evalkit-0.1.0 --suite triage \
+              --out result.json --baseline baseline.json
+evalkit check --result result.json --baseline baseline.json --max-drop 0.02
+```
+
+```
+triage: 3/4 cases (0.7500) · dataset sha256:6f356b2d79… · harness evalkit-0.1.0
+  · per-case evidence: /tmp/result.cases.jsonl (sha256:0a1b07bfc0…)
+  ✗ triage-004: motor
+```
+
+Same run against a baseline, and the gate closes:
+
+```
+triage: 3/4 cases (0.7500) · dataset sha256:6f356b2d79… · harness evalkit-0.1.0
+  ✗ triage-004: motor
+[FAIL] regression gate
+  · success_rate delta -0.2500
+  · new failures 1 · fixed 0 · missing 0
+  ! success_rate dropped by 0.2500 (baseline 1.0000 → current 0.7500, limit 0.0200)
+  ! cases that used to pass now fail: ['triage-004']
+```
+
+Signed, then verified with the registry's own helper:
+
+```
+$ evalkit run ... --sign-key-env REGISTRY_EVAL_KEY
+$ verify_attestation(payload, HmacSigner("dev-eval-key"), required=True)
+signature verified by the registry helper: sha256:f0bebe38ffe60810ac2…
+registry validator: 0.75 4 cases
+```
+
+A gate that only looks at `success_rate` misses the common case: one case fixed, another broken, the
+average unchanged. So the comparison also fails on *any* case that used to pass, on a shrinking
+dataset (`missing cases`), and on a changed dataset or harness unless you explicitly allow it.
+
+## Dataset format
+
+JSONL, one case per line; `id` and `input` are required, `id` must be unique:
+
+```json
+{"id": "case-1", "suite": "core", "input": {"answer": "motor hasarı"}, "expected": "motor"}
+{"id": "case-2", "suite": "adversarial", "input": {"answer": "kaza"}, "expected": "motor"}
+```
+
+`suite` decides which bucket the case lands in for the registry's `suites` map; the case counts always
+add up to `total_cases`.
+
+## Target contract
+
+`--target module:function` is called with a `Case` and returns one of:
+
+- `True` / `False`
+- `(passed, output)`
+- `{"passed": bool, "output": ..., "error": ...}`
+
+A raised exception is recorded as a failure with its type and message. Timeouts are per case; a timed
+out case fails. Python cannot kill a running thread, so a hung target keeps its thread alive — put a
+timeout inside network calls as well.
+
+## Signing
+
+```bash
+REGISTRY_EVAL_KEY=... evalkit run ... --sign-key-env REGISTRY_EVAL_KEY
+uv run python -c "
+import json; from agent_registry.eval_attestation import verify_attestation
+from agent_registry.signers import HmacSigner
+payload = json.load(open('result.json'))
+verify_attestation(payload, HmacSigner('...'), required=True); print('signature ok')"
+```
+
+The signature covers the canonical payload minus the `attestation` key, so editing a number after
+signing invalidates it — the same rule the registry applies at promotion.
+
+## What it does not do
+
+- **No model calls.** evalkit runs *your* target; wiring an agent, a runner or a judge is your code.
+  In this framework the target is usually `AgentRunner.run(...)` from
+  [agent-runner](https://github.com/ilkerhalil/agent-runner).
+- **No dataset generation from traces.** That is the next step (production spans → cases), not this.
+- **No upload.** It writes a result file; `POST /v1/agents/{tenant}/{name}/versions/{v}:validate`
+  stays an explicit step in the pipeline.
+
+## Status
+
+26 tests, 93% line coverage, registry-compatible by construction. `uv run pytest`,
+`uv run ruff check .`, `uv run mypy src`.

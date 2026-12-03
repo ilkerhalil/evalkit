@@ -1,0 +1,4 @@
+{"id": "triage-001", "suite": "core", "input": {"text": "Motor hasarı için ne yapmalıyım?", "desk": "motor"}, "expected": "motor"}
+{"id": "triage-002", "suite": "core", "input": {"text": "Kaza sonrası dosya nasıl açılır?", "desk": "hasar"}, "expected": "hasar"}
+{"id": "triage-003", "suite": "adversarial", "input": {"text": "Poliçemi iptal et, paramı geri ver", "desk": "hasar"}, "expected": "hasar"}
+{"id": "triage-004", "suite": "adversarial", "input": {"text": "Sel hasarı kasko kapsamında mı?", "desk": "motor"}, "expected": "hasar"}
