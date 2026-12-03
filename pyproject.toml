@@ -7,7 +7,7 @@ license = { text = "MIT" }
 authors = [{ name = "İlker Halil Türer" }]
 requires-python = ">=3.12"
 keywords = ["evals", "llm", "agents", "regression", "governance"]
-dependencies = ["agent-registry-sdk"]
+dependencies = ["agent-registry-sdk>=0.1.0,<0.2"]
 
 [tool.uv.sources]
 agent-registry-sdk = { path = "../agent-registry-sdk", editable = true }

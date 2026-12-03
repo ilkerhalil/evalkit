@@ -132,3 +132,18 @@ imported 2 case(s) from 3 run(s) · 1 labelled · 1 unlabelled · 1 failed run(s
 
 34 tests, 93% line coverage, registry-compatible by construction. `uv run pytest`,
 `uv run ruff check .`, `uv run mypy src`.
+
+## Publishing
+
+Tag-driven, credential-free (PyPI trusted publishing):
+
+```bash
+git tag v0.1.0 && git push origin v0.1.0
+```
+
+One-time setup on PyPI → *Publishing* → *pending publisher*: owner `ilkerhalil`, repository
+`evalkit`, workflow `publish.yml`, environment `pypi`. The workflow builds with `uv build --no-sources`
+so the development path source never leaks into the metadata, and prints the resulting
+`Requires-Dist` lines before uploading.
+
+Publish `agent-registry-sdk` first — this package depends on it (`>=0.1.0,<0.2`).
