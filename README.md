@@ -133,17 +133,12 @@ imported 2 case(s) from 3 run(s) · 1 labelled · 1 unlabelled · 1 failed run(s
 34 tests, 93% line coverage, registry-compatible by construction. `uv run pytest`,
 `uv run ruff check .`, `uv run mypy src`.
 
-## Publishing
+## PyPI
 
-Tag-driven, credential-free (PyPI trusted publishing):
+Bu dağıtım adı PyPI'da **başkasına ait**: `evalkit 0.2.1` (Parviz Mirzoev, "EVolutionary ALgorithms
+KITs"). `publish.yml` aynı sürüm yayındaysa erken durur. Boş alternatif: `sicil-evalkit`. İsim
+değişirse `pyproject.toml` içindeki `name` ve `agent-registry-sdk` bağımlılığı güncellenir, sonra
+pending publisher (workflow `publish.yml`, environment `pypi`).
 
-```bash
-git tag v0.1.0 && git push origin v0.1.0
-```
+Yükleme OIDC ile yapılır; repoda token yok.
 
-One-time setup on PyPI → *Publishing* → *pending publisher*: owner `ilkerhalil`, repository
-`evalkit`, workflow `publish.yml`, environment `pypi`. The workflow builds with `uv build --no-sources`
-so the development path source never leaks into the metadata, and prints the resulting
-`Requires-Dist` lines before uploading.
-
-Publish `agent-registry-sdk` first — this package depends on it (`>=0.1.0,<0.2`).
