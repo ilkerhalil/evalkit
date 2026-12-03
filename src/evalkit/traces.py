@@ -65,7 +65,10 @@ def load_labels(path: str | Path | None) -> dict[str, Any]:
     file = Path(path)
     if not file.exists():
         raise DatasetError(f"labels not found: {file}")
-    data = json.loads(file.read_text(encoding="utf-8"))
+    try:
+        data = json.loads(file.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        raise DatasetError(f"labels file is not valid JSON: {file} ({exc.msg})") from exc
     if not isinstance(data, dict):
         raise DatasetError("labels must be a JSON object of {run_id: expected}")
     return data
