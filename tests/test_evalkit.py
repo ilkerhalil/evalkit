@@ -7,9 +7,9 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from agent_registry.eval_attestation import verify_attestation
-from agent_registry.eval_result import EvalEvidenceError, parse_eval_result
-from agent_registry.signers import HmacSigner
+from agent_registry_sdk.eval_attestation import verify_attestation
+from agent_registry_sdk.eval_result import EvalEvidenceError, parse_eval_result
+from agent_registry_sdk.signers import HmacSigner
 
 from evalkit import DatasetError, Harness, build_result, canonical_hash, compare, load_cases
 from evalkit.cli import main

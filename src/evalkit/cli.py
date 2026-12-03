@@ -14,7 +14,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from agent_registry.signers import HmacSigner
+from agent_registry_sdk.signers import HmacSigner
 
 from .dataset import load_dataset
 from .harness import Harness

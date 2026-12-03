@@ -1,7 +1,7 @@
 """Registry'nin kabul ettiği kanıt biçimi.
 
 Buradaki tek kural var: payload'ı **registry'nin kendi doğrulayıcısı** kontrol
-eder. evalkit kendi şemasını uydurmaz; `agent_registry.eval_result` neyi kanıt
+eder. evalkit kendi şemasını uydurmaz; `agent_registry_sdk.eval_result` neyi kanıt
 sayıyorsa onu üretir, imzayı da `eval_attestation` ile atar. Böylece iki uçta
 tek bir doğruluk kaynağı kalır.
 """
@@ -13,9 +13,9 @@ from hashlib import sha256
 from pathlib import Path
 from typing import Any
 
-from agent_registry.eval_attestation import build_attestation
-from agent_registry.eval_result import parse_eval_result
-from agent_registry.signers import Signer
+from agent_registry_sdk.eval_attestation import build_attestation
+from agent_registry_sdk.eval_result import parse_eval_result
+from agent_registry_sdk.signers import Signer
 
 from .harness import RunRecord
 

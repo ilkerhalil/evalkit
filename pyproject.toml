@@ -7,10 +7,10 @@ license = { text = "MIT" }
 authors = [{ name = "İlker Halil Türer" }]
 requires-python = ">=3.12"
 keywords = ["evals", "llm", "agents", "regression", "governance"]
-dependencies = ["agent-registry"]
+dependencies = ["agent-registry-sdk"]
 
 [tool.uv.sources]
-agent-registry = { path = "../agentic-framework", editable = true }
+agent-registry-sdk = { path = "../agent-registry-sdk", editable = true }
 
 [dependency-groups]
 dev = ["pytest>=8.3", "pytest-cov>=5.0", "ruff>=0.7", "mypy>=1.13"]
