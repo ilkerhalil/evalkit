@@ -102,16 +102,33 @@ verify_attestation(payload, HmacSigner('...'), required=True); print('signature 
 The signature covers the canonical payload minus the `attestation` key, so editing a number after
 signing invalidates it — the same rule the registry applies at promotion.
 
+## From production traces
+
+`agent-runner` can journal every run (`task`, `output`, `status`). evalkit drafts a dataset from it —
+and stops there, on purpose:
+
+```
+$ evalkit import-traces --journal runs.jsonl --labels labels.json --out cases.jsonl
+imported 2 case(s) from 3 run(s) · 1 labelled · 1 unlabelled · 1 failed run(s) skipped
+  ! 1 case(s) have no expected value: they can be run, but they cannot pass until a human labels them
+  · dataset sha256:466815b70a2a… → cases.jsonl
+```
+
+- Only `status: "ok"` runs become cases; a failed run has no output to grade.
+- **The expected value is never inferred from the model's own answer** — that would make the eval
+  agree with the thing it is supposed to check. Labels come from a `{run_id: expected}` file.
+- Unlabelled cases are counted, surfaced, and (with `--fail-on-unlabeled`) rejected by CI.
+
 ## What it does not do
 
 - **No model calls.** evalkit runs *your* target; wiring an agent, a runner or a judge is your code.
   In this framework the target is usually `AgentRunner.run(...)` from
   [agent-runner](https://github.com/ilkerhalil/agent-runner).
-- **No dataset generation from traces.** That is the next step (production spans → cases), not this.
+- **No automatic labelling.** Traces become *candidates*; a human decides what correct means.
 - **No upload.** It writes a result file; `POST /v1/agents/{tenant}/{name}/versions/{v}:validate`
   stays an explicit step in the pipeline.
 
 ## Status
 
-26 tests, 93% line coverage, registry-compatible by construction. `uv run pytest`,
+34 tests, 93% line coverage, registry-compatible by construction. `uv run pytest`,
 `uv run ruff check .`, `uv run mypy src`.

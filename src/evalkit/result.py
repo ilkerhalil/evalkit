@@ -25,7 +25,11 @@ class ResultError(Exception):
 
 
 def build_result(
-    record: RunRecord, *, threshold: float = 0.9, signer: Signer | None = None
+    record: RunRecord,
+    *,
+    threshold: float = 0.9,
+    signer: Signer | None = None,
+    extras: dict[str, Any] | None = None,
 ) -> dict:
     if record.total == 0:
         raise ResultError("cannot build an eval result from zero cases")
@@ -53,6 +57,9 @@ def build_result(
     }
     if signer is not None:
         payload["attestation"] = build_attestation(payload, signer)
+    if extras:
+        # Registry ek alanlara izin veriyor; etiketsiz vaka sayısı görünür kalsın.
+        payload.update({key: value for key, value in extras.items() if key not in payload})
 
     try:
         parse_eval_result(payload)

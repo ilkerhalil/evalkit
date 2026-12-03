@@ -41,8 +41,44 @@ def cmd_hash(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_import_traces(args: argparse.Namespace) -> int:
+    from .traces import cases_from_journal, load_journal, load_labels, write_cases
+
+    entries = load_journal(args.journal)
+    labels = load_labels(args.labels)
+    imported = cases_from_journal(
+        entries,
+        labels=labels,
+        suite=args.suite,
+        include_failed=args.include_failed,
+        agent=args.agent,
+    )
+    if not imported.cases:
+        print("[FAIL] no case could be imported from this journal", file=sys.stderr)
+        return 1
+
+    out = Path(args.out)
+    write_cases(imported.cases, out)
+    labelled = len(imported.cases) - len(imported.unlabeled)
+    print(
+        f"imported {len(imported.cases)} case(s) from {imported.runs} run(s) "
+        f"· {labelled} labelled · {len(imported.unlabeled)} unlabelled "
+        f"· {imported.skipped_failed} failed run(s) skipped"
+    )
+    if imported.skipped_no_task:
+        print(f"  · {imported.skipped_no_task} run(s) had no task and were skipped")
+    if imported.unlabeled:
+        print(
+            f"  ! {len(imported.unlabeled)} case(s) have no expected value: they can be run, "
+            f"but they cannot pass until a human labels them ({args.labels or 'no labels file'})"
+        )
+    print(f"  · dataset {imported.dataset_hash[:19]}… → {out}")
+    return 0
+
+
 def cmd_run(args: argparse.Namespace) -> int:
     dataset = load_dataset(args.dataset, name=args.name)
+    unlabeled = sum(1 for case in dataset.cases if case.expected is None)
     target = _load_target(args.target)
 
     signer = None
@@ -55,7 +91,9 @@ def cmd_run(args: argparse.Namespace) -> int:
     harness = Harness(args.harness_version, timeout_s=args.timeout)
     record = harness.run(dataset, target, suite=args.suite or dataset.name)
     try:
-        payload = build_result(record, threshold=args.threshold, signer=signer)
+        payload = build_result(
+            record, threshold=args.threshold, signer=signer, extras={"unlabeled_cases": unlabeled}
+        )
     except Exception as exc:  # noqa: BLE001
         print(f"[FAIL] {exc}", file=sys.stderr)
         return 1
@@ -72,6 +110,8 @@ def cmd_run(args: argparse.Namespace) -> int:
     _, cases_hash = write_cases(record, cases_path)
     print(f"  · per-case evidence: {cases_path} ({cases_hash[:19]}…)")
 
+    if unlabeled:
+        print(f"  ! {unlabeled} case(s) are unlabelled: their failures may be missing expectations")
     failures = [case for case in record.cases if not case.passed]
     for case in failures[:10]:
         print(f"  ✗ {case.case_id}: {case.error or case.output}")
@@ -98,6 +138,9 @@ def cmd_run(args: argparse.Namespace) -> int:
         print(summary(report))
         if not report.passed:
             return 1
+    if args.fail_on_unlabeled and unlabeled:
+        print(f"[FAIL] {unlabeled} unlabelled case(s); strict mode refuses them", file=sys.stderr)
+        return 1
     return 0
 
 
@@ -156,7 +199,25 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("--baseline-cases")
     run.add_argument("--max-drop", type=float, default=0.02)
     run.add_argument("--allow-dataset-change", action="store_true")
+    run.add_argument(
+        "--fail-on-unlabeled",
+        action="store_true",
+        help="exit 1 when the dataset still has cases without an expected value",
+    )
     run.set_defaults(func=cmd_run)
+
+    traces = sub.add_parser(
+        "import-traces", help="draft dataset cases from an agent-runner journal"
+    )
+    traces.add_argument("--journal", required=True)
+    traces.add_argument("--out", required=True)
+    traces.add_argument("--labels", help="JSON object {run_id: expected}")
+    traces.add_argument("--suite", default="from-traces")
+    traces.add_argument("--agent", help="only import runs of this agent")
+    traces.add_argument(
+        "--include-failed", action="store_true", help="also draft cases from failed runs"
+    )
+    traces.set_defaults(func=cmd_import_traces)
 
     check = sub.add_parser("check", help="compare a result with a baseline")
     check.add_argument("--result", required=True)
