@@ -1,8 +1,8 @@
-# evalkit
+# docket-evalkit
 
 **Evidence, not a number.**
 
-The [agent registry](https://github.com/ilkerhalil/agent-registry) requires every eval result to carry
+The [docket registry](https://github.com/ilkerhalil/agent-registry) requires every eval result to carry
 `total_cases`, `dataset_hash`, `harness_version` and timezone-aware timestamps, and it verifies the
 signature on promotion. It does **not** run evaluations — so those fields are whatever the team's
 script happened to write.
