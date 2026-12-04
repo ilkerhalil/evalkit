@@ -8,29 +8,6 @@ resolution-markers = [
 ]
 
 [[package]]
-name = "agent-registry-sdk"
-version = "0.1.0"
-source = { editable = "../agent-registry-sdk" }
-dependencies = [
-    { name = "cryptography" },
-    { name = "pydantic" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "cryptography", specifier = ">=42" },
-    { name = "pydantic", specifier = ">=2.7" },
-]
-
-[package.metadata.requires-dev]
-dev = [
-    { name = "mypy", specifier = ">=1.13" },
-    { name = "pytest", specifier = ">=8.3" },
-    { name = "pytest-cov", specifier = ">=5.0" },
-    { name = "ruff", specifier = ">=0.7" },
-]
-
-[[package]]
 name = "annotated-types"
 version = "0.8.0"
 source = { registry = "https://pypi.org/simple" }
@@ -381,11 +358,11 @@ wheels = [
 ]
 
 [[package]]
-name = "evalkit"
+name = "docket-evalkit"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
-    { name = "agent-registry-sdk" },
+    { name = "docket-sdk" },
 ]
 
 [package.dev-dependencies]
@@ -397,8 +374,31 @@ dev = [
 ]
 
 [package.metadata]
-requires-dist = [{ name = "agent-registry-sdk", editable = "../agent-registry-sdk" }]
+requires-dist = [{ name = "docket-sdk", editable = "../agent-registry-sdk" }]
 provides-extras = ["otel"]
+
+[package.metadata.requires-dev]
+dev = [
+    { name = "mypy", specifier = ">=1.13" },
+    { name = "pytest", specifier = ">=8.3" },
+    { name = "pytest-cov", specifier = ">=5.0" },
+    { name = "ruff", specifier = ">=0.7" },
+]
+
+[[package]]
+name = "docket-sdk"
+version = "0.1.0"
+source = { editable = "../agent-registry-sdk" }
+dependencies = [
+    { name = "cryptography" },
+    { name = "pydantic" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "cryptography", specifier = ">=42" },
+    { name = "pydantic", specifier = ">=2.7" },
+]
 
 [package.metadata.requires-dev]
 dev = [

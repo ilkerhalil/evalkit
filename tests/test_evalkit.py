@@ -7,14 +7,14 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from agent_registry_sdk.eval_attestation import verify_attestation
-from agent_registry_sdk.eval_result import EvalEvidenceError, parse_eval_result
-from agent_registry_sdk.signers import HmacSigner
+from docket.eval_attestation import verify_attestation
+from docket.eval_result import EvalEvidenceError, parse_eval_result
+from docket.signers import HmacSigner
 
-from evalkit import DatasetError, Harness, build_result, canonical_hash, compare, load_cases
-from evalkit.cli import main
-from evalkit.dataset import Case, load_dataset
-from evalkit.result import ResultError, write_cases
+from docket_evalkit import DatasetError, Harness, build_result, canonical_hash, compare, load_cases
+from docket_evalkit.cli import main
+from docket_evalkit.dataset import Case, load_dataset
+from docket_evalkit.result import ResultError, write_cases
 
 # -- dataset -----------------------------------------------------------------
 
@@ -109,7 +109,7 @@ def test_target_may_return_a_tuple_or_a_dict(dataset: Any) -> None:
 
 
 def _one_case_dataset(dataset: Any):
-    from evalkit.dataset import Dataset
+    from docket_evalkit.dataset import Dataset
 
     return Dataset(name="one", cases=(dataset.cases[0],))
 
@@ -148,7 +148,7 @@ def test_signed_result_verifies_with_the_registry_verifier(dataset: Any) -> None
 def test_zero_cases_cannot_be_evidence() -> None:
     from datetime import UTC, datetime
 
-    from evalkit.harness import RunRecord
+    from docket_evalkit.harness import RunRecord
 
     now = datetime.now(UTC)
     record = RunRecord(

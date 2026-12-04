@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from evalkit import load_dataset
+from docket_evalkit import load_dataset
 
 CASES = [
     {"id": "case-1", "suite": "core", "input": {"answer": "motor"}, "expected": "motor"},
@@ -31,7 +31,7 @@ def dataset(dataset_file: Path):
 @pytest.fixture
 def run(tmp_path: Path) -> Iterator[tuple[Path, Path]]:
     """CLI'nin ürettiği (result, cases) çifti."""
-    from evalkit.cli import main
+    from docket_evalkit.cli import main
 
     dataset = tmp_path / "cases.jsonl"
     dataset.write_text(

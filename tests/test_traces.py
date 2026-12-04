@@ -8,9 +8,9 @@ from typing import Any
 
 import pytest
 
-from evalkit import DatasetError, load_dataset
-from evalkit.cli import main
-from evalkit.traces import cases_from_journal, load_labels, write_cases
+from docket_evalkit import DatasetError, load_dataset
+from docket_evalkit.cli import main
+from docket_evalkit.traces import cases_from_journal, load_labels, write_cases
 
 ENTRIES = [
     {

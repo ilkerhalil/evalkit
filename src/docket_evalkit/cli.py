@@ -14,7 +14,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from agent_registry_sdk.signers import HmacSigner
+from docket.signers import HmacSigner
 
 from .dataset import load_dataset
 from .harness import Harness
@@ -175,7 +175,7 @@ def cmd_check(args: argparse.Namespace) -> int:
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="evalkit", description="Produce eval evidence a registry can verify."
+        prog="docket-evalkit", description="Produce eval evidence a registry can verify."
     )
     sub = parser.add_subparsers(dest="command", required=True)
 

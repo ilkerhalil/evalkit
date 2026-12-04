@@ -135,10 +135,9 @@ imported 2 case(s) from 3 run(s) · 1 labelled · 1 unlabelled · 1 failed run(s
 
 ## PyPI
 
-Bu dağıtım adı PyPI'da **başkasına ait**: `evalkit 0.2.1` (Parviz Mirzoev, "EVolutionary ALgorithms
-KITs"). `publish.yml` aynı sürüm yayındaysa erken durur. Boş alternatif: `sicil-evalkit`. İsim
-değişirse `pyproject.toml` içindeki `name` ve `agent-registry-sdk` bağımlılığı güncellenir, sonra
-pending publisher (workflow `publish.yml`, environment `pypi`).
+Distribution name: **`docket-evalkit`** (import `docket_evalkit`, CLI `docket-evalkit`), free on PyPI.
+Depends on `docket-sdk>=0.1.0,<0.2` and nothing else beyond the standard library.
 
-Yükleme OIDC ile yapılır; repoda token yok.
+Publishing is OIDC-only: `publish.yml` runs on a `v*` tag with `environment: pypi`, and its preflight
+stops early — with the owner's name — when that version already exists. No token in the repo.
 
