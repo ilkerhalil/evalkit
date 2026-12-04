@@ -39,4 +39,4 @@ jobs:
 
       - name: Test
         working-directory: evalkit
-        run: uv run pytest --cov=src/evalkit --cov-fail-under=85 --cov-report=term-missing
+        run: uv run pytest --cov=src/docket_evalkit --cov-fail-under=85 --cov-report=term-missing
