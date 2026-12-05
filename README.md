@@ -32,7 +32,7 @@ uv build --no-sources && uv pip install dist/*.whl
 ```
 
 Once the trusted publisher exists, this becomes `pip install docket-evalkit`. It depends on
-`docket-sdk, nothing else`.
+`docket-sdk` and the standard library.
 
 ## Regression gate: three questions, not one average
 
