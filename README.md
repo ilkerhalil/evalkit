@@ -7,7 +7,7 @@ The [docket registry](https://github.com/ilkerhalil/agent-registry) requires eve
 signature on promotion. It does **not** run evaluations — so those fields are whatever the team's
 script happened to write.
 
-evalkit produces them:
+docket-evalkit produces them:
 
 ```
 dataset.jsonl ──► canonical hash ──► harness run ──► per-case evidence
@@ -21,20 +21,30 @@ dataset.jsonl ──► canonical hash ──► harness run ──► per-case 
   regression gate says so instead of comparing them.
 - **A crashing case is a failed case.** Nothing is silently skipped, so `success_rate` is always over
   cases that actually ran.
-- **The result is validated by the registry's own validator** (`agent_registry.eval_result`) and signed
-  with its own attestation helper before it is written. evalkit does not invent a schema.
+- **The result is validated by the registry's own validator** (`docket.eval_result`) and signed
+  with its own attestation helper before it is written. docket-evalkit does not invent a schema.
+
+## Install
+
+```bash
+# not on PyPI yet: build the wheel from this repo
+uv build --no-sources && uv pip install dist/*.whl
+```
+
+Once the trusted publisher exists, this becomes `pip install docket-evalkit`. It depends on
+`docket-sdk, nothing else`.
 
 ## Regression gate: three questions, not one average
 
 ```bash
-evalkit run   --dataset cases.jsonl --target app.triage:run \
-              --harness-version evalkit-0.1.0 --suite triage \
+docket-evalkit run   --dataset cases.jsonl --target app.triage:run \
+              --harness-version docket-evalkit-0.1.0 --suite triage \
               --out result.json --baseline baseline.json
-evalkit check --result result.json --baseline baseline.json --max-drop 0.02
+docket-evalkit check --result result.json --baseline baseline.json --max-drop 0.02
 ```
 
 ```
-triage: 3/4 cases (0.7500) · dataset sha256:6f356b2d79… · harness evalkit-0.1.0
+triage: 3/4 cases (0.7500) · dataset sha256:6f356b2d79… · harness docket-evalkit-0.1.0
   · per-case evidence: /tmp/result.cases.jsonl (sha256:0a1b07bfc0…)
   ✗ triage-004: motor
 ```
@@ -42,7 +52,7 @@ triage: 3/4 cases (0.7500) · dataset sha256:6f356b2d79… · harness evalkit-0.
 Same run against a baseline, and the gate closes:
 
 ```
-triage: 3/4 cases (0.7500) · dataset sha256:6f356b2d79… · harness evalkit-0.1.0
+triage: 3/4 cases (0.7500) · dataset sha256:6f356b2d79… · harness docket-evalkit-0.1.0
   ✗ triage-004: motor
 [FAIL] regression gate
   · success_rate delta -0.2500
@@ -54,7 +64,7 @@ triage: 3/4 cases (0.7500) · dataset sha256:6f356b2d79… · harness evalkit-0.
 Signed, then verified with the registry's own helper:
 
 ```
-$ evalkit run ... --sign-key-env REGISTRY_EVAL_KEY
+$ docket-evalkit run ... --sign-key-env REGISTRY_EVAL_KEY
 $ verify_attestation(payload, HmacSigner("dev-eval-key"), required=True)
 signature verified by the registry helper: sha256:f0bebe38ffe60810ac2…
 registry validator: 0.75 4 cases
@@ -91,10 +101,10 @@ timeout inside network calls as well.
 ## Signing
 
 ```bash
-REGISTRY_EVAL_KEY=... evalkit run ... --sign-key-env REGISTRY_EVAL_KEY
+REGISTRY_EVAL_KEY=... docket-evalkit run ... --sign-key-env REGISTRY_EVAL_KEY
 uv run python -c "
-import json; from agent_registry.eval_attestation import verify_attestation
-from agent_registry.signers import HmacSigner
+import json; from docket.eval_attestation import verify_attestation
+from docket.signers import HmacSigner
 payload = json.load(open('result.json'))
 verify_attestation(payload, HmacSigner('...'), required=True); print('signature ok')"
 ```
@@ -104,11 +114,11 @@ signing invalidates it — the same rule the registry applies at promotion.
 
 ## From production traces
 
-`agent-runner` can journal every run (`task`, `output`, `status`). evalkit drafts a dataset from it —
+`docket-runner` can journal every run (`task`, `output`, `status`). docket-evalkit drafts a dataset from it —
 and stops there, on purpose:
 
 ```
-$ evalkit import-traces --journal runs.jsonl --labels labels.json --out cases.jsonl
+$ docket-evalkit import-traces --journal runs.jsonl --labels labels.json --out cases.jsonl
 imported 2 case(s) from 3 run(s) · 1 labelled · 1 unlabelled · 1 failed run(s) skipped
   ! 1 case(s) have no expected value: they can be run, but they cannot pass until a human labels them
   · dataset sha256:466815b70a2a… → cases.jsonl
@@ -121,21 +131,22 @@ imported 2 case(s) from 3 run(s) · 1 labelled · 1 unlabelled · 1 failed run(s
 
 ## What it does not do
 
-- **No model calls.** evalkit runs *your* target; wiring an agent, a runner or a judge is your code.
-  In this framework the target is usually `AgentRunner.run(...)` from
-  [agent-runner](https://github.com/ilkerhalil/agent-runner).
+- **No model calls.** docket-evalkit runs *your* target; wiring an agent, a runner or a judge is your code.
+  In this suite the target is usually `AgentRunner.run(...)` from
+  [docket-runner](https://github.com/ilkerhalil/agent-runner).
 - **No automatic labelling.** Traces become *candidates*; a human decides what correct means.
 - **No upload.** It writes a result file; `POST /v1/agents/{tenant}/{name}/versions/{v}:validate`
   stays an explicit step in the pipeline.
 
 ## Status
 
-34 tests, 93% line coverage, registry-compatible by construction. `uv run pytest`,
+34 tests, 92% line coverage, registry-compatible by construction. `uv run pytest`,
 `uv run ruff check .`, `uv run mypy src`.
 
 ## PyPI
 
-Distribution name: **`docket-evalkit`** (import `docket_evalkit`, CLI `docket-evalkit`), free on PyPI.
+Distribution name: **`docket-evalkit`** (import `docket_evalkit`, CLI `docket-evalkit`); the name is
+unclaimed on PyPI and nothing is uploaded yet.
 Depends on `docket-sdk>=0.1.0,<0.2` and nothing else beyond the standard library.
 
 Publishing is OIDC-only: `publish.yml` runs on a `v*` tag with `environment: pypi`, and its preflight
