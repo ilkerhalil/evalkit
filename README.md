@@ -30,7 +30,7 @@ dataset.jsonl ──► canonical hash ──► harness run ──► per-case 
 pip install docket-evalkit
 ```
 
-`0.1.0` is on PyPI, published by tag from this repository. It depends on
+`0.1.1` is on PyPI, published by tag from this repository. It depends on
 `docket-sdk` and the standard library.
 
 ## Regression gate: three questions, not one average

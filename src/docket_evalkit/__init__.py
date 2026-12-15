@@ -11,7 +11,7 @@ from .regression import RegressionReport, compare, summary
 from .result import ResultError, build_result, load_cases, write_cases
 from .traces import TraceImport, cases_from_journal, load_journal, load_labels
 
-__version__ = "0.1.0"
+__version__ = "0.1.1"
 
 __all__ = [
     "Case",
