@@ -1,6 +1,6 @@
 [project]
 name = "docket-evalkit"
-version = "0.1.1"
+version = "0.1.2"
 description = "Eval harness that produces the evidence a registry can refuse: content-addressed dataset, pinned harness, signed result, regression gate"
 readme = "README.md"
 license = { text = "MIT" }
@@ -16,7 +16,7 @@ classifiers = [
     "Topic :: Software Development :: Libraries :: Python Modules",
 ]
 
-dependencies = ["docket-sdk>=0.1.0,<0.2"]
+dependencies = ["docket-sdk>=0.2.0,<0.3"]
 
 [tool.uv.sources]
 docket-sdk = { path = "../agent-registry-sdk", editable = true }
